@@ -26,7 +26,7 @@ def copy_byte_range(
     if start is not None:
         infile.seek(start)
     while True:
-        to_read = min(bufsize, stop + 1 - infile.tell() if stop else bufsize)
+        to_read = min(bufsize, stop + 1 - infile.tell() if stop is not None else bufsize)
         buf = infile.read(to_read)
         if not buf:
             break
@@ -82,6 +82,8 @@ def serve_file(
                     self.send_error(400, "Invalid byte range")
                     return None
 
+            if first is None:
+                first = 0
             if last is None or last >= stats.st_size:
                 last = stats.st_size - 1
             response_length = last - first + 1
@@ -108,8 +110,8 @@ def serve_file(
                 )
                 self.end_headers()
 
-                mediafile = open(str(mediapath), "rb")
-                copy_byte_range(mediafile, self.wfile, first, last)
+                with open(str(mediapath), "rb") as mediafile:
+                    copy_byte_range(mediafile, self.wfile, first, last)
             except ConnectionResetError:
                 # This is supposed to happen when the Chromecast seeks or stops.
                 pass
@@ -119,8 +121,6 @@ def serve_file(
                 pass
             except:  # noqa
                 traceback.print_exc()
-
-            mediafile.close()
 
     if content_type is None:
         content_type = guess_mime(filename)
