@@ -26,7 +26,9 @@ def copy_byte_range(
     if start is not None:
         infile.seek(start)
     while True:
-        to_read = min(bufsize, stop + 1 - infile.tell() if stop is not None else bufsize)
+        to_read = min(
+            bufsize, stop + 1 - infile.tell() if stop is not None else bufsize
+        )
         buf = infile.read(to_read)
         if not buf:
             break
@@ -47,7 +49,7 @@ def parse_byte_range(byte_range: str) -> Tuple[Optional[int], Optional[int]]:
 
     first, last = [int(x) if x else None for x in match.groups()]
     assert first is not None
-    if last and last < first:
+    if last is not None and last < first:
         raise ValueError("Invalid byte range {}".format(byte_range))
     return first, last
 
@@ -73,30 +75,38 @@ def serve_file(
             return super(FileHandler, self).log_message(format, *args, **kwargs)
 
         def do_GET(self):  # noqa
-            if "Range" not in self.headers:
-                first, last = 0, stats.st_size
-            else:
-                try:
-                    first, last = parse_byte_range(self.headers["Range"])
-                except ValueError:
+            invalid_range = False
+            try:
+                first, last = parse_byte_range(self.headers.get("Range", ""))
+            except ValueError:
+                first, last = None, None
+                invalid_range = True
+
+            try:
+                if invalid_range:
                     self.send_error(400, "Invalid byte range")
                     return None
 
-            if first is None:
-                first = 0
-            if last is None or last >= stats.st_size:
-                last = stats.st_size - 1
-            response_length = last - first + 1
-
-            try:
-                if "Range" not in self.headers:
+                if first is None:
                     self.send_response(200)
+                    first = 0
+                    last = stats.st_size - 1
+                elif first >= stats.st_size:
+                    self.send_response(416)
+                    self.send_header(
+                        "Content-Range", "bytes */{}".format(stats.st_size)
+                    )
+                    self.end_headers()
+                    return None
                 else:
+                    if last is None or last >= stats.st_size:
+                        last = stats.st_size - 1
                     self.send_response(206)
                     self.send_header(
                         "Content-Range",
                         "bytes {}-{}/{}".format(first, last, stats.st_size),
                     )
+                response_length = last - first + 1
 
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Content-type", content_type)
