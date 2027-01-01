@@ -1,6 +1,14 @@
 # Changelog
 
 
+## [0.13.4](https://github.com/skorokithakis/catt/compare/v0.13.3...v0.13.4) (2027-01-01)
+
+
+### Bug Fixes
+
+* **http_server:** handle empty, reversed and unsatisfiable byte ranges ([#499](https://github.com/skorokithakis/catt/issues/499)) ([6ddc2c0](https://github.com/skorokithakis/catt/commit/6ddc2c05e09033ad7115c15e8f3c16b60c3a2738))
+* **http_server:** handle stop=0 byte range, empty Range header, and safe file closing ([141609a](https://github.com/skorokithakis/catt/commit/141609a913881ade6c82b89ccd544bc2c4e383bf))
+
 ## [0.13.3](https://github.com/skorokithakis/catt/compare/v0.13.2...v0.13.3) (2026-09-24)
 
 
